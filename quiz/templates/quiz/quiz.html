@@ -1,0 +1,470 @@
+{% extends 'quiz/base.html' %}
+{% block title %}Take Quiz | AI Study{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <!-- Quiz Setup Panel -->
+    <div class="col-md-9 col-lg-8">
+        <div class="glass-card p-5 mb-5 shadow-lg border-0" id="quiz-setup">
+            <h2 class="fw-bold text-dark d-flex align-items-center mb-0">
+            <i class="fas fa-microchip text-primary me-3"></i>NeetPrime Diagnostic Engine
+        </h2>
+            
+            <form id="quizForm">
+                <!-- Search Bar -->
+                <div class="mb-4 position-relative">
+                    <label class="form-label text-muted fw-bold mb-2">Search 90+ Chapters</label>
+                    <div class="input-group shadow-sm rounded-pill overflow-hidden">
+                        <span class="input-group-text bg-white border-end-0 px-3"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" id="chapterSearch" class="form-control border-start-0 ps-0" placeholder="e.g. Genetics, Thermodynamics..." onkeyup="filterChapters()">
+                    </div>
+                </div>
+
+                <!-- Warning Message -->
+                <div id="selectionWarning" class="alert alert-warning py-2 rounded-pill shadow-sm mb-4 d-none">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Focusing on too many chapters might lower AI accuracy.
+                </div>
+
+                <!-- Chapter Selection (Accordion) -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <label class="form-label text-muted fw-bold mb-0">Select Chapters</label>
+                        <span class="badge bg-light text-primary border" id="selectedCount">0 selected</span>
+                    </div>
+                    <div class="accordion custom-accordion" id="subjectAccordion">
+                        {% for subject in subjects %}
+                        <div class="accordion-item glass-card mb-3 border-0 overflow-hidden subject-wrapper" data-subject-name="{{ subject.name|lower }}">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-bold py-3 text-primary bg-primary bg-opacity-10 border-0" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ subject.id }}">
+                                    <i class="fas fa-book-medical me-3"></i>{{ subject.name }}
+                                    <span class="ms-auto me-3 badge rounded-pill bg-white text-primary border chapter-pill-count">{{ subject.chapters.count }} chapters</span>
+                                </button>
+                            </h2>
+                            <div id="collapse{{ subject.id }}" class="accordion-collapse collapse" data-bs-parent="#subjectAccordion">
+                                <div class="accordion-body bg-light-subtle">
+                                    <div class="row g-3">
+                                        {% for chapter in subject.chapters.all %}
+                                        <div class="col-md-6 chapter-item" data-chapter-name="{{ chapter.name|lower }}">
+                                            <div class="form-check custom-checkbox-card p-2 rounded border bg-white transition-all">
+                                                <input class="form-check-input chapter-checkbox ms-1" type="checkbox" value="{{ chapter.id }}" id="chap{{ chapter.id }}" onchange="handleSelectionChange()">
+                                                <label class="form-check-label fw-medium ms-2 w-100 cursor-pointer" for="chap{{ chapter.id }}">
+                                                    {{ chapter.name }}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div id="noResults" class="text-center py-4 d-none">
+                        <i class="fas fa-search fa-3x text-light mb-3"></i>
+                        <p class="text-muted">No chapters found matching your search.</p>
+                    </div>
+                </div>
+
+                <!-- Professional Mode & Count Toggle -->
+                <div class="row mb-5">
+                    <div class="col-md-6 mb-3 mb-md-0 text-center">
+                        <label class="form-label text-muted fw-bold mb-3 d-block">Number of Questions</label>
+                        <input type="number" id="questionCount" class="form-control rounded-pill text-center fw-bold shadow-sm py-2 mx-auto" style="max-width: 150px; font-size: 1.2rem; background: var(--bs-light);" value="15" min="5" max="50" oninput="updateButtonText()">
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <label class="form-label text-muted fw-bold mb-3 d-block">Select Challenge Level</label>
+                        <div class="btn-group w-100 mode-toggle shadow-sm p-1 bg-light rounded-pill" role="group">
+                            <input type="radio" class="btn-check" name="difficulty" id="modeEasy" value="Easy" autocomplete="off">
+                            <label class="btn btn-outline-primary rounded-pill border-0 py-2 fw-bold" for="modeEasy">EASY</label>
+
+                            <input type="radio" class="btn-check" name="difficulty" id="modeMedium" value="Medium" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary rounded-pill border-0 py-2 fw-bold" for="modeMedium">MEDIUM</label>
+
+                            <input type="radio" class="btn-check" name="difficulty" id="modeHard" value="Hard" autocomplete="off">
+                            <label class="btn btn-outline-primary rounded-pill border-0 py-2 fw-bold" for="modeHard">HARD</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="button" id="btnGenerate" class="btn btn-primary btn-lg fw-bold rounded-pill shadow grow-on-hover" onclick="startQuiz()">
+                        <i class="fas fa-microchip me-2"></i>Consult AI & Generate 15 MCQs
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- NTA NEET Quiz Player (Hidden by default) -->
+        <div class="col-12" id="quiz-player" style="display: none;">
+            <div class="row g-4">
+                <!-- Left Panel: Active Question -->
+                <div class="col-lg-8">
+                    <div class="glass-card p-4 shadow border-0 h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
+                            <h5 class="fw-bold mb-0 text-primary d-flex align-items-center"><i class="fas fa-question-circle me-2"></i> Question <span id="q-num-display" class="ms-2 badge bg-primary">1</span></h5>
+                        </div>
+                        
+                        <div class="mb-4 flex-grow-1 overflow-auto pe-2" style="max-height: 400px;">
+                            <h4 class="lh-base mb-4" id="q-text">Loading Data...</h4>
+                            <div id="options-vessel"></div>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap gap-2 pt-3 mt-auto justify-content-between border-top align-items-center">
+                            <div>
+                                <button type="button" class="btn btn-outline-secondary fw-semibold btn-sm px-3 me-2 mb-2" onclick="actionClear()"><i class="fas fa-eraser me-1"></i> Clear Response</button>
+                                <button type="button" class="btn btn-outline-warning fw-semibold btn-sm px-3 mb-2" onclick="actionMarkReview()"><i class="fas fa-bookmark me-1"></i> Mark for Review</button>
+                            </div>
+                            <div class="ms-auto text-end">
+                                <button type="button" class="btn btn-dark fw-bold px-4 mb-2 shadow" onclick="actionSaveNext()">Save & Next <i class="fas fa-arrow-right ms-2"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Panel: NTA Grid Navigation -->
+                <div class="col-lg-4">
+                    <div class="glass-card p-4 shadow border-0 h-100 d-flex flex-column">
+                        <h6 class="fw-bold text-muted mb-3 text-center text-uppercase" style="letter-spacing: 1px;">Diagnostic Navigator</h6>
+                        <div class="row g-2 text-center small fw-bold mb-4">
+                            <div class="col-6"><span class="badge bg-success w-100 py-2" id="cnt-answered">0 Answered</span></div>
+                            <div class="col-6"><span class="badge bg-danger w-100 py-2" id="cnt-not-answered">0 Not Answered</span></div>
+                            <div class="col-12"><span class="badge w-100 py-2" style="background: purple; color: white;" id="cnt-marked">0 Marked for Review</span></div>
+                            <div class="col-12"><span class="badge bg-secondary w-100 py-2" id="cnt-not-visited">0 Not Visited</span></div>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap gap-2 justify-content-center flex-grow-1" id="q-grid-panel" style="max-height: 300px; overflow-y: auto; align-content: flex-start;">
+                            <!-- JS injected buttons -->
+                        </div>
+                        
+                        <div class="mt-4 pt-3 border-top d-grid">
+                            <button type="button" class="btn btn-success fw-bold py-3 shadow fs-5" onclick="submitQuiz()"><i class="fas fa-clipboard-check me-2"></i> SUBMIT TEST</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .mode-toggle .btn-check:checked + .btn {
+        background-color: var(--bs-primary);
+        color: white;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+    .subject-wrapper.d-none, .chapter-item.d-none {
+        display: none !important;
+    }
+    .custom-checkbox-card:hover {
+        border-color: var(--bs-primary) !important;
+        background-color: rgba(99, 102, 241, 0.05) !important;
+    }
+    .transition-all {
+        transition: all 0.2s ease-in-out;
+    }
+    .cursor-pointer {
+        cursor: pointer;
+    }
+    .accordion-button:not(.collapsed) {
+        background-color: rgba(99, 102, 241, 0.05);
+        color: var(--bs-primary);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentQuestions = [];
+    let currentIdx = 0;
+
+    function updateButtonText() {
+        let count = document.getElementById('questionCount').value || 15;
+        document.getElementById('btnGenerate').innerHTML = `<i class="fas fa-microchip me-2"></i>Consult AI & Generate ${count} MCQs`;
+    }
+    let correctCount = 0;
+    let currentTestId = null;
+    let userAnswers = []; // Store student choices
+
+    function filterChapters() {
+// ... (omitted for brevity during replace, but I'll ensure I don't break the existing logic)
+// Wait, I should replace exactly what I need.
+        const query = document.getElementById('chapterSearch').value.toLowerCase().trim();
+        const subjects = document.querySelectorAll('.subject-wrapper');
+        const noResults = document.getElementById('noResults');
+        let totalVisible = 0;
+
+        subjects.forEach(subject => {
+            const chapters = subject.querySelectorAll('.chapter-item');
+            let subjectHasMatch = false;
+
+            chapters.forEach(chapter => {
+                const name = chapter.getAttribute('data-chapter-name');
+                if (name.includes(query)) {
+                    chapter.classList.remove('d-none');
+                    subjectHasMatch = true;
+                    totalVisible++;
+                } else {
+                    chapter.classList.add('d-none');
+                }
+            });
+
+            if (subjectHasMatch) {
+                subject.classList.remove('d-none');
+                // Automatically expand subject if searching
+                if (query.length > 2) {
+                    const collapse = subject.querySelector('.accordion-collapse');
+                    if (!collapse.classList.contains('show')) {
+                        const bsCollapse = new bootstrap.Collapse(collapse, { toggle: false });
+                        bsCollapse.show();
+                    }
+                }
+            } else {
+                subject.classList.add('d-none');
+            }
+        });
+
+        noResults.classList.toggle('d-none', totalVisible > 0 || query === "");
+    }
+
+    function handleSelectionChange() {
+        const selected = document.querySelectorAll('.chapter-checkbox:checked');
+        const count = selected.length;
+        const warning = document.getElementById('selectionWarning');
+        const countBadge = document.getElementById('selectedCount');
+
+        countBadge.innerText = `${count} selected`;
+        countBadge.classList.toggle('bg-primary', count > 0);
+        countBadge.classList.toggle('text-white', count > 0);
+
+        if (count > 5) {
+            warning.classList.remove('d-none');
+        } else {
+            warning.classList.add('d-none');
+        }
+    }
+
+    const STATE_NOT_VISITED = 0;
+    const STATE_ANSWERED = 1;
+    const STATE_NOT_ANSWERED = 2;
+    const STATE_MARKED = 3;
+    
+    function startQuiz() {
+        const checkboxes = document.querySelectorAll('.chapter-checkbox:checked');
+        const chapterNames = Array.from(checkboxes).map(cb => {
+            const label = document.querySelector(`label[for="${cb.id}"]`);
+            return label ? label.innerText.trim() : "";
+        }).filter(n => n !== "");
+        
+        const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+        const count = parseInt(document.getElementById('questionCount').value) || 15;
+        
+        if (chapterNames.length === 0) {
+            alert("Security: You must authorize at least one chapter for processing.");
+            return;
+        }
+        
+        const btn = document.getElementById('btnGenerate');
+        const originalContent = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Syncing Neural Weights...';
+        btn.disabled = true;
+        
+        fetch('/quiz/api/generate/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chapter_names: chapterNames, difficulty: difficulty, count: count })
+        })
+        .then(async res => {
+            if (res.redirected) {
+                alert("Session expired.");
+                window.location.href = res.url;
+                return;
+            }
+            if (!res.ok) throw new Error("Data mismatch.");
+            return res.json();
+        })
+        .then(data => {
+            currentQuestions = data.questions;
+            currentTestId = data.test_id; 
+            userAnswers = currentQuestions.map(q => ({
+                question_text: q.question_text || q.question,
+                options: q.options,
+                selected_answer: "No Answer",
+                selected_letter: "?",
+                correct_answer: q.correct_answer,
+                correct_letter: q.correct_letter,
+                state: STATE_NOT_VISITED
+            }));
+            
+            document.getElementById('quiz-setup').style.display = 'none';
+            document.getElementById('quiz-player').style.display = 'block';
+            
+            // Generate Grid
+            const grid = document.getElementById('q-grid-panel');
+            grid.innerHTML = '';
+            for(let i=0; i<currentQuestions.length; i++){
+                grid.innerHTML += `<div class="btn btn-secondary grid-btn fw-bold" style="width: 45px; height: 45px; line-height:30px; border-radius:12px;" id="grid-btn-${i}" onclick="jumpToQuestion(${i})">${i+1}</div>`;
+            }
+            
+            currentIdx = 0;
+            switchQuestion(0);
+        })
+        .catch(err => {
+            alert(err.message);
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+        });
+    }
+
+    function switchQuestion(idx) {
+        // Mark previous as not answered if we leave it without answering/marking
+        if (userAnswers[currentIdx] && userAnswers[currentIdx].state === STATE_NOT_VISITED) {
+            userAnswers[currentIdx].state = STATE_NOT_ANSWERED;
+        }
+        
+        currentIdx = idx;
+        const q = currentQuestions[currentIdx];
+        document.getElementById('q-num-display').innerText = currentIdx + 1;
+        document.getElementById('q-text').innerText = q.question_text || q.question;
+        
+        const safeCorrect = q.correct_answer ? q.correct_answer.replace(/'/g, "\\'").replace(/"/g, '&quot;') : '';
+        const selected = userAnswers[currentIdx].selected_answer;
+        
+        const optionsHtml = q.options.map((opt, i) => {
+            const letter = String.fromCharCode(65 + i);
+            const safeOpt = opt.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const isSelected = (selected === opt) || (selected === safeOpt);
+            const clr = isSelected ? 'btn-primary text-white shadow-lg' : 'btn-outline-secondary';
+            
+            return `
+            <div class="d-grid mb-3">
+                <button type="button" class="btn ${clr} text-start option-btn p-3 fw-semibold transition-all" style="border-radius:1rem;" onclick="selectOption(this, '${safeOpt}', '${safeCorrect}', '${letter}')">
+                    <span class="badge ${isSelected ? 'bg-white text-primary' : 'bg-light text-dark'} me-2 border opt-badge">${letter}</span> ${opt}
+                </button>
+            </div>`;
+        }).join('');
+        
+        document.getElementById('options-vessel').innerHTML = optionsHtml;
+        updateGridUI();
+    }
+
+    function selectOption(btn, selected, correct, letter) {
+        document.querySelectorAll('.option-btn').forEach(b => {
+            b.classList.remove('btn-primary', 'text-white', 'shadow-lg');
+            b.classList.add('btn-outline-secondary');
+            b.querySelector('.opt-badge').classList.remove('bg-white', 'text-primary');
+            b.querySelector('.opt-badge').classList.add('bg-light', 'text-dark');
+        });
+        
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-primary', 'text-white', 'shadow-lg');
+        btn.querySelector('.opt-badge').classList.remove('bg-light', 'text-dark');
+        btn.querySelector('.opt-badge').classList.add('bg-white', 'text-primary');
+        
+        userAnswers[currentIdx].selected_letter = letter;
+        userAnswers[currentIdx].selected_answer = selected; 
+    }
+
+    function actionClear() {
+        userAnswers[currentIdx].selected_letter = '?';
+        userAnswers[currentIdx].selected_answer = 'No Answer';
+        userAnswers[currentIdx].state = STATE_NOT_ANSWERED;
+        switchQuestion(currentIdx); // Re-render to clear highlights
+    }
+
+    function actionMarkReview() {
+        userAnswers[currentIdx].state = STATE_MARKED;
+        if(currentIdx < currentQuestions.length - 1) {
+            switchQuestion(currentIdx + 1);
+        } else {
+            updateGridUI(); // Just update colors if last question
+        }
+    }
+
+    function actionSaveNext() {
+        if(userAnswers[currentIdx].selected_answer !== 'No Answer') {
+            userAnswers[currentIdx].state = STATE_ANSWERED;
+        } else {
+            userAnswers[currentIdx].state = STATE_NOT_ANSWERED;
+        }
+        
+        if(currentIdx < currentQuestions.length - 1) {
+            switchQuestion(currentIdx + 1);
+        } else {
+            updateGridUI();
+        }
+    }
+    
+    function jumpToQuestion(idx) {
+        switchQuestion(idx);
+    }
+
+    function updateGridUI() {
+        let stats = [0,0,0,0]; // not_visited, answered, not_answered, marked
+        
+        for(let i=0; i<userAnswers.length; i++) {
+            const btn = document.getElementById('grid-btn-' + i);
+            const state = userAnswers[i].state;
+            
+            btn.className = 'btn grid-btn fw-bold p-0 d-flex align-items-center justify-content-center';
+            if (state === STATE_NOT_VISITED) {
+                btn.classList.add('btn-secondary'); stats[0]++;
+            } else if (state === STATE_ANSWERED) {
+                btn.classList.add('btn-success', 'text-white'); stats[1]++;
+            } else if (state === STATE_NOT_ANSWERED) {
+                btn.classList.add('btn-danger', 'text-white'); stats[2]++;
+            } else if (state === STATE_MARKED) {
+                btn.style.background = 'purple'; btn.style.color = 'white'; btn.style.borderColor='purple'; stats[3]++;
+            }
+            
+            // Highlight current active outline
+            if (i === currentIdx) {
+                btn.style.boxShadow = '0 0 0 3px var(--bs-warning)';
+            } else {
+                btn.style.boxShadow = 'none';
+            }
+        }
+        
+        document.getElementById('cnt-not-visited').innerText = `${stats[0]} Not Visited`;
+        document.getElementById('cnt-answered').innerText = `${stats[1]} Answered`;
+        document.getElementById('cnt-not-answered').innerText = `${stats[2]} Not Answered`;
+        document.getElementById('cnt-marked').innerText = `${stats[3]} Marked for Review`;
+    }
+
+    async function submitQuiz() {
+        if (!currentTestId) return;
+        
+        // Finalize score strictly by correct letter to avoid whitespace/html bugs
+        correctCount = userAnswers.filter(a => a.selected_letter === a.correct_letter && a.selected_letter !== '?').length;
+        
+        if(!confirm("Are you sure you want to submit the diagnostic? You cannot undo this action.")) return;
+        
+        const btn = event.currentTarget;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading Vectors...';
+        btn.disabled = true;
+        
+        try {
+            const res = await fetch('/quiz/api/submit/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    test_id: currentTestId, 
+                    score: correctCount,
+                    answers: userAnswers
+                })
+            });
+            
+            if (res.ok) {
+                // Redirect to the detailed review page
+                window.location.href = `/quiz/result/${currentTestId}/`;
+            } else {
+                alert("Data Link Error: Score could not be stabilized.");
+                btn.disabled = false;
+                btn.innerHTML = 'LOCK IN & VIEW DASHBOARD';
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Network Error: Link to Analytics server lost.");
+        }
+    }
+</script>
+{% endblock %}

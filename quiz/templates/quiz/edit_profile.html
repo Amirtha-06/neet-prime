@@ -1,0 +1,73 @@
+{% extends 'quiz/base.html' %}
+{% block title %}Edit Profile | NeetPrime Medical Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-card {
+        background: rgba(15, 23, 42, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 3rem;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    }
+    .form-control {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-color: var(--caduceus-gold);
+        box-shadow: 0 0 0 0.25rem rgba(234, 179, 8, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 d-flex justify-content-center">
+        <div class="auth-card text-center">
+            <h2 class="fw-bold mb-4 text-center">Edit Profile</h2>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">First Name</label>
+                    <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="form-control form-control-lg rounded-3" placeholder="First Name">
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">Last Name</label>
+                    <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="form-control form-control-lg rounded-3" placeholder="Last Name">
+                </div>
+                <div class="mb-4 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">Email Address</label>
+                    <input type="email" name="email" value="{{ form.email.value|default:'' }}" class="form-control form-control-lg rounded-3" placeholder="Email Address">
+                </div>
+                
+                <hr class="border-secondary opacity-25">
+                
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">Phone Number</label>
+                    <input type="text" name="phone_number" value="{{ profile_form.phone_number.value|default:'' }}" class="form-control form-control-lg rounded-3" placeholder="+91 00000 00000">
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">City/Region</label>
+                    <input type="text" name="city" value="{{ profile_form.city.value|default:'' }}" class="form-control form-control-lg rounded-3" placeholder="e.g. Mumbai, Maharashtra">
+                </div>
+                <div class="mb-4 text-start">
+                    <label class="form-label text-white-50 small text-uppercase fw-bold">Short Bio</label>
+                    <textarea name="bio" class="form-control form-control-lg rounded-3" placeholder="Something about your goals..." rows="3">{{ profile_form.bio.value|default:'' }}</textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-premium w-100 btn-lg rounded-3 mb-3 fw-bold">Save Changes</button>
+                <div class="text-center">
+                    <a href="{% url 'profile' %}" class="text-decoration-none" style="color: var(--caduceus-gold);">Back to Profile</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

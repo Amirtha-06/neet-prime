@@ -1,0 +1,183 @@
+{% extends 'quiz/base.html' %}
+{% block title %}HQ Command | Master Admin Hub{% endblock %}
+
+{% block content %}
+<div class="row min-vh-100 animate-fade-in pb-5 pt-3">
+    <div class="col-12 text-center mb-5">
+        <h1 class="display-5 fw-bold text-dark d-flex justify-content-center align-items-center">
+            <i class="fas fa-satellite-dish text-primary me-3"></i>NEET Prime HQ Admin
+        </h1>
+        <p class="text-muted fs-5">Real-time surveillance of student diagnostics, platform engagement, and neural engine loads.</p>
+        <div class="mt-4 d-flex justify-content-center align-items-center gap-2">
+            <a href="/admin/" class="btn btn-outline-dark rounded-pill px-4 shadow-sm fw-bold">
+                <i class="fas fa-database me-2"></i>Access Database Editing
+            </a>
+            <form method="post" action="{% url 'admin_logout' %}" class="m-0 p-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger rounded-pill px-4 shadow-sm fw-bold">
+                    <i class="fas fa-power-off me-2"></i>Sign Out
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Platform Vital Signs -->
+    <div class="col-12 mb-5">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="glass-card p-4 text-center h-100 shadow-lg border-0 border-top border-primary border-4 hover-lift">
+                    <div class="bg-primary bg-opacity-10 text-primary py-3 rounded-circle d-inline-block px-4 mb-3">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                    <h2 class="display-4 fw-bold text-primary mb-0">{{ total_users }}</h2>
+                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">OPERATIVE REGISTRANTS</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card p-4 text-center h-100 shadow-lg border-0 border-top border-success border-4 hover-lift">
+                    <div class="bg-success bg-opacity-10 text-success py-3 rounded-circle d-inline-block px-4 mb-3">
+                        <i class="fas fa-file-waveform fa-2x"></i>
+                    </div>
+                    <h2 class="display-4 fw-bold text-success mb-0">{{ total_tests }}</h2>
+                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">TESTS DEPLOYED</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card p-4 text-center h-100 shadow-lg border-0 border-top border-warning border-4 hover-lift">
+                    <div class="bg-warning bg-opacity-10 text-warning py-3 rounded-circle d-inline-block px-4 mb-3">
+                        <i class="fas fa-brain fa-2x"></i>
+                    </div>
+                    <h2 class="display-4 fw-bold text-warning mb-0">{{ total_questions_solved }}</h2>
+                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">NEURAL QUERIES FIRED</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card p-4 text-center h-100 shadow-lg border-0 border-top border-info border-4 hover-lift">
+                    <div class="bg-info bg-opacity-10 text-info py-3 rounded-circle d-inline-block px-4 mb-3">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                    <h2 class="display-4 fw-bold text-info mb-0">{{ global_accuracy }}<span class="fs-4">%</span></h2>
+                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">GLOBAL ACCURACY HUB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Dashboards Row -->
+    <div class="row g-4 mb-5">
+        <!-- Live Intelligence Feed -->
+        <div class="col-lg-7">
+            <div class="glass-card p-4 h-100 shadow-lg border-0">
+                <h5 class="fw-bold mb-4 border-bottom pb-3"><i class="fas fa-satellite me-2 text-primary"></i>Live User Diagnostics</h5>
+                <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                    <table class="table table-hover align-middle">
+                        <thead class="text-muted small sticky-top bg-white">
+                            <tr>
+                                <th scope="col">OPERATIVE</th>
+                                <th scope="col">MODULE TARGET</th>
+                                <th scope="col">SCORE</th>
+                                <th scope="col">TIMESTAMP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in recent_tests %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary bg-opacity-10 text-primary py-1 px-2 rounded-circle me-2 fw-bold" style="font-size: 0.8rem;">
+                                            {{ result.user.username|make_list|first|upper }}
+                                        </div>
+                                        <span class="fw-bold text-dark">{{ result.user.username }}</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-secondary rounded-pill fw-normal">{{ result.subject.name|default:"Mixed Module" }}</span></td>
+                                <td>
+                                    {% widthratio result.score result.total_questions 100 as acc_percent %}
+                                    <span class="badge {% if acc_percent >= '75' %}bg-success{% elif acc_percent >= '50' %}bg-warning text-dark{% else %}bg-danger{% endif %} rounded-pill px-3">
+                                        {{ acc_percent|default:"0" }}%
+                                    </span>
+                                </td>
+                                <td class="text-muted small">{{ result.date_taken|timesince }} ago</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">Awaiting neuro-diagnostic activity...</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Live API Logs Feed -->
+        <div class="col-lg-5">
+            <div class="glass-card p-4 h-100 shadow-lg border-0 border-top border-warning border-4">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-microchip me-2 text-warning"></i>Live Question Logs</h5>
+                    <span class="badge bg-warning text-dark rounded-pill shadow-sm"><i class="fas fa-circle ms-1 text-danger fa-fade" style="font-size: 0.5rem;"></i> Active</span>
+                </div>
+                <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                    <table class="table table-hover align-middle table-sm border-0">
+                        <thead class="text-muted small sticky-top bg-white border-0">
+                            <tr>
+                                <th class="border-0">Student</th>
+                                <th class="border-0">Target Subject</th>
+                                <th class="border-0">Time Queried</th>
+                            </tr>
+                        </thead>
+                        <tbody class="border-top-0">
+                            {% for log in recent_logs %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ log.user.username }}</td>
+                                <td><span class="badge border border-secondary text-secondary rounded-pill px-2" style="background: transparent;">{{ log.subject.name|default:"General" }}</span></td>
+                                <td class="text-muted small"><i class="far fa-clock me-1"></i>{{ log.date_asked|date:"j M, g:i a" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center py-4 text-muted"><i class="fas fa-ghost me-2"></i>No API logs detected.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- New Recruits -->
+    <div class="row min-vh-25">
+        <div class="col-12 mb-4">
+            <div class="glass-card p-4 shadow-lg border-0 bg-dark text-white rounded-5 position-relative overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+                <i class="fas fa-shield-halved fa-5x position-absolute opacity-10" style="bottom: -20px; right: -20px;"></i>
+                <h4 class="fw-bold mb-4 text-white"><i class="fas fa-user-plus me-2 text-info"></i>New Operatives</h4>
+                
+                <div class="d-flex flex-wrap gap-3">
+                    {% for usr in recent_users %}
+                    <div class="d-flex align-items-center bg-white bg-opacity-10 p-3 rounded-4 shadow-sm border border-light border-opacity-10 transition-all hover-scale" style="min-width: 250px;">
+                        <div class="bg-info bg-opacity-25 text-info py-2 px-3 rounded-circle me-3 shadow-sm">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-white">{{ usr.username }}</div>
+                            <div class="small text-white text-opacity-75">Joined {{ usr.date_joined|date:"M d, Y" }}</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-white text-opacity-50 py-4 w-100">No recent enlistments tracked.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .letter-spacing-1 { letter-spacing: 0.5px; }
+    .animate-fade-in { animation: fadeIn 0.6s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .hover-lift { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .hover-lift:hover { transform: translateY(-7px); box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important; }
+    .hover-scale:hover { transform: scale(1.03); background: rgba(255,255,255,0.15) !important; cursor: default; }
+    
+    .table-hover tbody tr { transition: all 0.2s; }
+    .table-hover tbody tr:hover { background-color: rgba(13, 110, 253, 0.03); transform: translateX(5px); }
+</style>
+{% endblock %}

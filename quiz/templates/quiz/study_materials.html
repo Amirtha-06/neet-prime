@@ -1,0 +1,105 @@
+{% extends 'quiz/base.html' %}
+{% block title %}Study Materials | NCERT Library{% endblock %}
+
+{% block content %}
+<div class="row animate-fade-in">
+    <div class="col-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="fw-bold text-dark d-flex align-items-center">
+                    <i class="fas fa-book-medical text-primary me-3"></i>NCERT Digital Library
+                </h2>
+                <p class="text-muted fs-5 mb-0">Authoritative references for NEET Prime diagnostics.</p>
+            </div>
+            
+            <a href="https://ncert.nic.in/pdf/syllabus/desm_syl_Biology.pdf" target="_blank" class="btn btn-warning rounded-pill px-4 shadow text-dark fw-bold">
+                <i class="fas fa-file-pdf me-2 text-dark"></i>View Official Syllabus
+            </a>
+        </div>
+    </div>
+
+    <!-- Physics -->
+    <div class="col-12 mb-5">
+        <h4 class="fw-bold mb-4 text-primary border-bottom pb-2">Physics Class 11 & 12</h4>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-magnet fa-3x text-info mb-3"></i>
+                    <h5 class="fw-bold">NCERT Volume I</h5>
+                    <p class="text-muted small">Mechanics, Thermodynamics & Waves</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-bolt fa-3x text-warning mb-3"></i>
+                    <h5 class="fw-bold">NCERT Volume II</h5>
+                    <p class="text-muted small">Electromagnetism & Modern Physics</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chemistry -->
+    <div class="col-12 mb-5">
+        <h4 class="fw-bold mb-4 text-success border-bottom pb-2">Chemistry Class 11 & 12</h4>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-flask fa-3x text-success mb-3"></i>
+                    <h5 class="fw-bold">Physical Chemistry</h5>
+                    <p class="text-muted small">Equilibrium, Kinetics & States of Matter</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-vial fa-3x text-primary mb-3"></i>
+                    <h5 class="fw-bold">Organic Chemistry</h5>
+                    <p class="text-muted small">Reactions, Mechanisms & Biomolecules</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-atom fa-3x text-secondary mb-3"></i>
+                    <h5 class="fw-bold">Inorganic Chemistry</h5>
+                    <p class="text-muted small">Periodic Table, s, p, d, f Blocks</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Biology -->
+    <div class="col-12 mb-5">
+        <h4 class="fw-bold mb-4 text-danger border-bottom pb-2">Biology Class 11 & 12</h4>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-leaf fa-3x text-success mb-3"></i>
+                    <h5 class="fw-bold">Botany</h5>
+                    <p class="text-muted small">Plant Physiology, Genetics & Ecology</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="glass-card p-4 shadow-sm border-0 h-100 hover-lift text-center">
+                    <i class="fas fa-dna fa-3x text-danger mb-3"></i>
+                    <h5 class="fw-bold">Zoology</h5>
+                    <p class="text-muted small">Human Physiology, Evolution & Reproduction</p>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill w-100 mt-2 fw-bold">Access PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .hover-lift { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important; border-top: 3px solid var(--bs-primary) !important; }
+</style>
+{% endblock %}
